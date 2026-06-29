@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#185FA5">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="AF Tracker">
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="icon.svg">
+  <title>AF Tracker</title>
+  <style>
+    :root {
+      --blue:       #185FA5;
+      --blue-dark:  #0C447C;
+      --blue-bg:    #E6F1FB;
+      --green:      #0F6E56;
+      --green-bg:   #E1F5EE;
+      --green-bdr:  #5DCAA5;
+      --red:        #A32D2D;
+      --red-bg:     #FCEBEB;
+      --red-bdr:    #F09595;
+      --gray-0:     #ffffff;
+      --gray-50:    #f7f7f7;
+      --gray-100:   #efefef;
+      --gray-200:   #e0e0e0;
+      --gray-400:   #999;
+      --gray-600:   #555;
+      --gray-900:   #1a1a1a;
+      --radius:     12px;
+      --radius-sm:  8px;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: var(--gray-50);
+      color: var(--gray-900);
+      min-height: 100vh;
+      padding-bottom: calc(24px + env(safe-area-inset-bottom));
+    }
+
+    .header {
+      background: var(--blue);
+      color: white;
+      padding: 14px 20px;
+      padding-top: calc(14px + env(safe-area-inset-top));
+    }
+    .header h1 { font-size: 17px; font-weight: 600; }
+    .header p  { font-size: 12px; opacity: 0.75; margin-top: 2px; }
+
+    .content { padding: 14px; max-width: 480px; margin: 0 auto; }
+
+    /* ── Cards ── */
+    .card {
+      background: var(--gray-0);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      margin-bottom: 10px;
+      border: 0.5px solid var(--gray-200);
+    }
+    .card-label {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--gray-400);
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      margin-bottom: 12px;
+    }
+
+    /* ── Status ── */
+    .status-ok  { background: var(--green-bg); border-color: var(--green-bdr); }
+    .status-bad { background: var(--red-bg);   border-color: var(--red-bdr); }
+
+    .status-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+    .status-title { font-size: 16px; font-weight: 600; margin-bottom: 4px; }
+    .status-sub   { font-size: 13px; opacity: 0.85; }
+    .status-ok .status-title, .status-ok .status-sub   { color: var(--green); }
+    .status-bad .status-title, .status-bad .status-sub { color: var(--red); }
+    .status-count     { font-size: 38px; font-weight: 700; line-height: 1; text-align: right; }
+    .status-count-sub { font-size: 11px; text-align: right; margin-top: 3px; opacity: 0.7; }
+    .status-ok  .status-count, .status-ok  .status-count-sub { color: var(--green); }
+    .status-bad .status-count, .status-bad .status-count-sub { color: var(--red); }
+
+    /* ── Branch bars ── */
+    .branch-row    { margin-bottom: 13px; }
+    .branch-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 5px; }
+    .branch-name   { font-size: 14px; font-weight: 500; display: flex; align-items: center; gap: 6px; }
+    .branch-name.home { color: var(--blue); }
+    .home-badge    { font-size: 10px; background: var(--blue-bg); color: var(--blue-dark); padding: 2px 7px; border-radius: 4px; font-weight: 600; }
+    .branch-count  { font-size: 14px; font-weight: 600; }
+    .bar-bg   { height: 5px; background: var(--gray-100); border-radius: 3px; overflow: hidden; }
+    .bar-fill { height: 100%; border-radius: 3px; background: var(--gray-200); }
+    .bar-fill.home { background: var(--blue); }
+
+    /* ── Forms ── */
+    .big-btn {
+      display: block;
+      width: 100%;
+      height: 52px;
+      background: var(--blue);
+      color: white;
+      border: none;
+      border-radius: var(--radius);
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      margin-bottom: 10px;
+      transition: background 0.1s;
+    }
+    .big-btn:active { background: var(--blue-dark); }
+
+    .form-row { display: flex; gap: 8px; margin-bottom: 8px; flex-wrap: wrap; }
+
+    select, input[type="date"], input[type="text"] {
+      flex: 1 1 120px;
+      height: 44px;
+      border: 1px solid var(--gray-200);
+      border-radius: var(--radius-sm);
+      padding: 0 12px;
+      font-size: 15px;
+      color: var(--gray-900);
+      background: var(--gray-50);
+      outline: none;
+      min-width: 0;
+      -webkit-appearance: none;
+      appearance: none;
+    }
+    select { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23999' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 12px center; padding-right: 32px; }
+    select:focus, input:focus { border-color: var(--blue); background: white; }
+
+    .btn {
+      height: 44px;
+      border: 1px solid var(--gray-200);
+      border-radius: var(--radius-sm);
+      background: white;
+      color: var(--gray-900);
+      font-size: 15px;
+      font-weight: 500;
+      cursor: pointer;
+      padding: 0 16px;
+      white-space: nowrap;
+      flex: 0 0 auto;
+    }
+    .btn:active { background: var(--gray-100); }
+    .btn.primary { background: var(--blue); color: white; border-color: var(--blue); }
+    .btn.primary:active { background: var(--blue-dark); }
+
+    /* ── Visit log ── */
+    .toggle-btn {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      color: var(--gray-400);
+      cursor: pointer;
+      background: none;
+      border: none;
+      padding: 4px 0;
+      margin-bottom: 8px;
+    }
+    .visit-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 12px;
+      background: var(--gray-50);
+      border-radius: var(--radius-sm);
+      margin-bottom: 6px;
+    }
+    .visit-row.old { opacity: 0.38; }
+    .visit-meta  { display: flex; align-items: center; gap: 10px; }
+    .visit-date  { font-size: 12px; color: var(--gray-400); font-variant-numeric: tabular-nums; min-width: 88px; }
+    .visit-name  { font-size: 14px; font-weight: 500; }
+    .visit-name.home { color: var(--blue); }
+    .visit-tag   { font-size: 11px; color: var(--gray-400); }
+    .del-btn     { background: none; border: none; font-size: 20px; line-height: 1; color: var(--gray-400); cursor: pointer; padding: 4px 6px; border-radius: 6px; }
+    .del-btn:active { color: var(--red); background: var(--red-bg); }
+
+    .export-btn {
+      width: 100%;
+      margin-top: 6px;
+      font-size: 13px;
+      color: var(--gray-400);
+      height: 38px;
+    }
+    .empty { text-align: center; padding: 16px; color: var(--gray-400); font-size: 14px; }
+  </style>
+</head>
+<body>
+
+<div class="header">
+  <h1>AF Branch Tracker</h1>
+  <p>Anytime Fitness · 60-day home branch compliance</p>
+</div>
+
+<div class="content" id="root"></div>
+
+<script>
+  const HOME  = "Mont Kiara";
+  const KEY   = "af-tracker-v1";
+  let showLog = false;
+
+  /* ── Storage ── */
+  function load() {
+    try { return JSON.parse(localStorage.getItem(KEY)) || { visits: [], branches: [HOME] }; }
+    catch(_) { return { visits: [], branches: [HOME] }; }
+  }
+  function save(d) { localStorage.setItem(KEY, JSON.stringify(d)); }
+
+  /* ── Helpers ── */
+  function todayStr() { return new Date().toISOString().split("T")[0]; }
+
+  function cutoff() {
+    const d = new Date();
+    d.setDate(d.getDate() - 60);
+    d.setHours(0, 0, 0, 0);
+    return d;
+  }
+
+  function esc(s) {
+    return String(s)
+      .replace(/&/g,"&amp;").replace(/</g,"&lt;")
+      .replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+  }
+
+  /* ── Render ── */
+  function render() {
+    const data     = load();
+    const { visits, branches } = data;
+    const co       = cutoff();
+    const recent   = visits.filter(v => new Date(v.date) >= co);
+
+    const counts = {};
+    branches.forEach(b => (counts[b] = 0));
+    recent.forEach(v => { counts[v.branch] = (counts[v.branch] || 0) + 1; });
+
+    const homeCount = counts[HOME] || 0;
+    const others    = Object.entries(counts).filter(([b]) => b !== HOME);
+    const maxOther  = others.length ? Math.max(...others.map(([, c]) => c)) : 0;
+    const noVisits  = recent.length === 0;
+    const ok        = noVisits || homeCount > maxOther;
+    const lead      = homeCount - maxOther;
+    const maxAll    = Math.max(...Object.values(counts), 1);
+    const sorted    = Object.entries(counts).sort((a, b) => b[1] - a[1]);
+
+    /* Status text */
+    const statusClass = noVisits ? "" : ok ? "status-ok" : "status-bad";
+    const statusTitle = noVisits
+      ? "No visits logged yet"
+      : ok ? "✓ Home branch maintained" : "⚠ Home branch at risk";
+    const statusSub = noVisits
+      ? "Tap the button below after every gym session"
+      : ok
+        ? (lead > 0
+            ? `${HOME} leads by ${lead} visit${lead !== 1 ? "s" : ""} · rolling 60 days`
+            : `${HOME} is your only visited branch`)
+        : `Log ${Math.abs(lead) + 1} more visit${Math.abs(lead) + 1 !== 1 ? "s" : ""} at ${HOME} to regain the lead`;
+
+    /* Branch bars */
+    const bars = sorted.map(([b, c]) => `
+      <div class="branch-row">
+        <div class="branch-header">
+          <div class="branch-name ${b === HOME ? "home" : ""}">
+            ${esc(b)}
+            ${b === HOME ? '<span class="home-badge">home</span>' : ""}
+          </div>
+          <div class="branch-count">${c}</div>
+        </div>
+        <div class="bar-bg">
+          <div class="bar-fill ${b === HOME ? "home" : ""}" style="width:${Math.round((c / maxAll) * 100)}%"></div>
+        </div>
+      </div>
+    `).join("") || '<div class="empty">No visits yet.</div>';
+
+    /* Visit log */
+    const logRows = showLog ? `
+      <div id="log-list">
+        ${visits.length === 0 ? '<div class="empty">Nothing logged yet.</div>' : ""}
+        ${visits.slice(0, 60).map(v => {
+          const old = new Date(v.date) < co;
+          return `
+            <div class="visit-row ${old ? "old" : ""}">
+              <div class="visit-meta">
+                <span class="visit-date">${esc(v.date)}</span>
+                <span class="visit-name ${v.branch === HOME ? "home" : ""}">${esc(v.branch)}</span>
+                ${old ? '<span class="visit-tag">outside 60d</span>' : ""}
+              </div>
+              <button class="del-btn" data-id="${esc(String(v.id))}" aria-label="Delete">×</button>
+            </div>`;
+        }).join("")}
+        ${visits.length > 60 ? `<div class="empty">Showing 60 of ${visits.length}</div>` : ""}
+        <button id="export-btn" class="btn export-btn">↓ Export visits to CSV</button>
+      </div>
+    ` : "";
+
+    /* Render */
+    document.getElementById("root").innerHTML = `
+
+      <!-- Status card -->
+      <div class="card ${statusClass}">
+        <div class="status-row">
+          <div>
+            <div class="status-title">${statusTitle}</div>
+            <div class="status-sub">${statusSub}</div>
+          </div>
+          ${!noVisits ? `
+            <div>
+              <div class="status-count">${homeCount}</div>
+              <div class="status-count-sub">of ${recent.length} visits</div>
+            </div>` : ""}
+        </div>
+      </div>
+
+      <!-- Branch bars -->
+      <div class="card">
+        <div class="card-label">Last 60 days</div>
+        ${bars}
+      </div>
+
+      <!-- Log a visit -->
+      <div class="card">
+        <div class="card-label">Log a visit</div>
+
+        <button id="log-today" class="big-btn">
+          + Log today at ${esc(HOME)}
+        </button>
+
+        <div class="form-row">
+          <select id="sel-branch">
+            ${branches.map(b => `<option value="${esc(b)}">${esc(b)}</option>`).join("")}
+          </select>
+          <input type="date" id="sel-date" value="${todayStr()}" max="${todayStr()}">
+          <button id="log-custom" class="btn primary">Log</button>
+        </div>
+
+        <div class="form-row">
+          <input type="text" id="new-branch" placeholder="Add a branch (e.g. KLCC)">
+          <button id="add-branch-btn" class="btn">Add</button>
+        </div>
+      </div>
+
+      <!-- History toggle -->
+      <button id="toggle-log" class="toggle-btn">
+        ${showLog ? "▲ Hide" : "▼ Show"} visit log (${visits.length} total)
+      </button>
+      ${logRows}
+    `;
+  }
+
+  /* ── Actions ── */
+  function logVisit(branch, date) {
+    if (!branch || !date) return;
+    const data = load();
+    data.visits.unshift({ id: Date.now(), date, branch });
+    data.visits.sort((a, b) => b.date.localeCompare(a.date));
+    save(data);
+    render();
+  }
+
+  function deleteVisit(id) {
+    const data = load();
+    data.visits = data.visits.filter(v => String(v.id) !== String(id));
+    save(data);
+    render();
+  }
+
+  function addBranch() {
+    const input = document.getElementById("new-branch");
+    const name  = (input?.value || "").trim();
+    if (!name) return;
+    const data = load();
+    if (!data.branches.includes(name)) {
+      data.branches.push(name);
+      save(data);
+    }
+    render();
+  }
+
+  function exportCSV() {
+    const { visits } = load();
+    const rows = [["Date", "Branch"], ...visits.map(v => [v.date, v.branch])];
+    const csv  = rows.map(r => r.join(",")).join("\n");
+    const url  = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
+    const a    = Object.assign(document.createElement("a"), { href: url, download: "af-visits.csv" });
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  /* ── Event delegation ── */
+  document.addEventListener("click", function(e) {
+    const t = e.target;
+    if (t.id === "log-today") {
+      logVisit(HOME, todayStr());
+    } else if (t.id === "log-custom") {
+      const b = document.getElementById("sel-branch")?.value;
+      const d = document.getElementById("sel-date")?.value;
+      logVisit(b, d);
+    } else if (t.id === "add-branch-btn") {
+      addBranch();
+    } else if (t.id === "toggle-log") {
+      showLog = !showLog;
+      render();
+    } else if (t.id === "export-btn") {
+      exportCSV();
+    } else if (t.classList.contains("del-btn")) {
+      deleteVisit(t.dataset.id);
+    }
+  });
+
+  /* ── Enter key on new branch input ── */
+  document.addEventListener("keydown", function(e) {
+    if (e.key === "Enter" && e.target.id === "new-branch") addBranch();
+  });
+
+  /* ── Service Worker ── */
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.register("/sw.js").catch(() => {});
+  }
+
+  render();
+</script>
+</body>
+</html>
